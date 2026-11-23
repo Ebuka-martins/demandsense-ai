@@ -15,7 +15,7 @@ class ForecastLogic {
             ? 'https://api.groq.com/openai/v1/chat/completions'
             : 'https://api.deepseek.com/v1/chat/completions';
         this.model = this.provider === 'groq' 
-            ? 'llama-3.3-70b-versatile'
+            ? 'openai/gpt-oss-120b'
             : 'deepseek-chat';
     }
 
