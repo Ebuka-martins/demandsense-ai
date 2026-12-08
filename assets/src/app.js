@@ -1,11 +1,11 @@
 // assets/src/app.js - DemandSense AI Main Application
-// Version: 1.0.1
+// Version: 1.0.2
 
 // ============================================
 // CACHE MANAGEMENT
 // ============================================
 (function() {
-    const APP_VERSION = '1.0.1';
+    const APP_VERSION = '1.0.3';
     const STORAGE_KEY = 'app_version';
     const lastVersion = localStorage.getItem(STORAGE_KEY);
     
@@ -45,6 +45,10 @@ class DemandSenseApp {
         this.isDarkMode = localStorage.getItem('darkMode') === 'true';
         this.analysisHistory = JSON.parse(localStorage.getItem('forecastHistory')) || [];
         
+        // PWA install state
+        this.deferredPrompt = null;
+        this.installBannerElement = null;
+        
         // UI Managers
         this.forecastChart = null;
         this.inventoryDashboard = null;
@@ -66,7 +70,10 @@ class DemandSenseApp {
         this.loadSampleProducts();
         this.renderHistory();
         
-        console.log('✅ DemandSense AI v1.0.1 initialized');
+        // Try to show the install banner immediately if applicable
+        this.maybeShowInstallBannerOnLoad();
+        
+        console.log('✅ DemandSense AI v1.0.3 initialized');
     }
 
     // ----------------------------
@@ -254,14 +261,41 @@ class DemandSenseApp {
         window.addEventListener('online', () => this.updateOnlineStatus(true));
         window.addEventListener('offline', () => this.updateOnlineStatus(false));
 
-        // PWA installation
+        // ----------------------------------------------------
+        // PWA INSTALLATION (auto-banner + header install button)
+        // ----------------------------------------------------
         window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the browser's default mini-infobar
             e.preventDefault();
+
+            // Store the event so it can be triggered later
             this.deferredPrompt = e;
+            console.log('📲 beforeinstallprompt fired — install available');
+
+            // 1) Show header install button
             if (this.elements.installBtn) {
                 this.elements.installBtn.style.display = 'flex';
-                this.elements.installBtn.addEventListener('click', () => this.installPWA());
+                // Use a flag so we don't stack listeners on repeated events
+                if (!this.elements.installBtn.dataset.bound) {
+                    this.elements.installBtn.dataset.bound = 'true';
+                    this.elements.installBtn.addEventListener('click', () => this.installPWA());
+                }
             }
+
+            // 2) AUTO-SHOW the custom install banner on app open
+            this.showInstallBanner();
+        });
+
+        // Hide banner/button when the user completes the install
+        window.addEventListener('appinstalled', () => {
+            console.log('✅ PWA installed successfully');
+            this.deferredPrompt = null;
+            this.hideInstallBanner();
+            if (this.elements.installBtn) {
+                this.elements.installBtn.style.display = 'none';
+            }
+            this.showToast('success', 'DemandSense AI installed! 🎉');
+            localStorage.setItem('pwa_installed', 'true');
         });
 
         // Welcome hint
@@ -284,6 +318,156 @@ class DemandSenseApp {
                 }
             });
         }
+    }
+
+    // ----------------------------
+    // PWA Install Banner
+    // ----------------------------
+    isAppInstalled() {
+        // Standalone mode (Android/desktop PWA)
+        if (window.matchMedia('(display-mode: standalone)').matches) return true;
+        // iOS Safari standalone
+        if (window.navigator.standalone === true) return true;
+        // Remembered install flag
+        if (localStorage.getItem('pwa_installed') === 'true') return true;
+        return false;
+    }
+
+    /**
+     * If the deferredPrompt was already captured before the app constructor
+     * finished (possible on fast loads), try showing the banner now.
+     * Also re-shows the banner on subsequent loads if the user dismissed it
+     * more than 7 days ago.
+     */
+    maybeShowInstallBannerOnLoad() {
+        if (this.isAppInstalled()) return;
+
+        // If deferredPrompt is already available (event fired early), show banner
+        if (this.deferredPrompt) {
+            this.showInstallBanner();
+            return;
+        }
+
+        // Otherwise wait a moment — the event typically fires shortly after load.
+        // We use a short fallback timer and also the event listener (defined in
+        // initializeSystemListeners) which will call showInstallBanner directly.
+        let attempts = 0;
+        const maxAttempts = 20; // ~6 seconds total
+        const poll = setInterval(() => {
+            attempts++;
+            if (this.deferredPrompt) {
+                this.showInstallBanner();
+                clearInterval(poll);
+            } else if (attempts >= maxAttempts) {
+                clearInterval(poll);
+            }
+        }, 300);
+    }
+
+    showInstallBanner() {
+        // Don't show if already installed
+        if (this.isAppInstalled()) return;
+
+        // Already visible? Do nothing.
+        if (this.installBannerElement && document.body.contains(this.installBannerElement)) return;
+
+        // Respect a 7-day dismissal cooldown
+        const dismissedAt = parseInt(localStorage.getItem('pwa_banner_dismissed_at') || '0', 10);
+        const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+        if (dismissedAt && (Date.now() - dismissedAt) < SEVEN_DAYS) {
+            console.log('⏳ Install banner in cooldown (dismissed recently)');
+            return;
+        }
+
+        const banner = document.createElement('div');
+        banner.id = 'pwa-install-banner';
+        banner.style.cssText = `
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120%);
+            background: linear-gradient(135deg, #1a1a2e, #14141f);
+            color: #ffffff;
+            padding: 16px 20px;
+            border-radius: 14px;
+            box-shadow: 0 8px 30px rgba(255, 0, 110, 0.35);
+            border: 1px solid rgba(255, 0, 110, 0.5);
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: min(92vw, 480px);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        `;
+
+        banner.innerHTML = `
+            <div style="font-size: 26px; color: #ff006e; line-height: 1;">
+                <i class="fas fa-download"></i>
+            </div>
+            <div style="flex: 1; min-width: 0;">
+                <div style="font-size: 15px; font-weight: 700; margin-bottom: 2px;">Install DemandSense AI</div>
+                <div style="font-size: 12.5px; color: #a0a0c0;">Quick access &amp; offline support. One tap!</div>
+            </div>
+            <button id="pwa-install-accept" style="
+                background: linear-gradient(135deg, #ff006e, #ff4d6d);
+                color: #fff; border: none; padding: 9px 16px;
+                border-radius: 9px; cursor: pointer; font-weight: 700;
+                font-size: 13.5px; white-space: nowrap;
+            ">Install</button>
+            <button id="pwa-install-dismiss" aria-label="Dismiss" style="
+                background: transparent; color: #8888aa; border: none;
+                font-size: 22px; cursor: pointer; padding: 0 4px; line-height: 1;
+            ">&times;</button>
+        `;
+
+        document.body.appendChild(banner);
+        this.installBannerElement = banner;
+
+        // Animate in
+        requestAnimationFrame(() => {
+            banner.style.transform = 'translateX(-50%) translateY(0)';
+        });
+
+        // Install button
+        const acceptBtn = banner.querySelector('#pwa-install-accept');
+        acceptBtn.addEventListener('click', async () => {
+            if (!this.deferredPrompt) {
+                this.showToast('info', 'Install isn\'t available right now');
+                this.hideInstallBanner();
+                return;
+            }
+            // Trigger the browser install dialog
+            this.deferredPrompt.prompt();
+            const { outcome } = await this.deferredPrompt.userChoice;
+            console.log(`👤 Install choice: ${outcome}`);
+
+            // The event can only be used once
+            this.deferredPrompt = null;
+            this.hideInstallBanner();
+            if (this.elements.installBtn) this.elements.installBtn.style.display = 'none';
+
+            if (outcome === 'accepted') {
+                this.showToast('success', 'Installing DemandSense AI...');
+            }
+        });
+
+        // Dismiss button
+        const dismissBtn = banner.querySelector('#pwa-install-dismiss');
+        dismissBtn.addEventListener('click', () => {
+            localStorage.setItem('pwa_banner_dismissed_at', String(Date.now()));
+            this.hideInstallBanner();
+        });
+    }
+
+    hideInstallBanner() {
+        if (!this.installBannerElement) return;
+        this.installBannerElement.style.transform = 'translateX(-50%) translateY(120%)';
+        const el = this.installBannerElement;
+        this.installBannerElement = null;
+        setTimeout(() => {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 400);
     }
 
     // ----------------------------
@@ -1287,8 +1471,14 @@ After seeing how it works, you can paste your own data following the same format
         this.showToast(isOnline ? 'success' : 'error', isOnline ? 'Back online' : 'You are offline');
     }
 
+    // ----------------------------
+    // PWA Install (triggered from header button)
+    // ----------------------------
     async installPWA() {
-        if (!this.deferredPrompt) return;
+        if (!this.deferredPrompt) {
+            this.showToast('info', 'Install is not available right now. Try again later.');
+            return;
+        }
         
         this.deferredPrompt.prompt();
         const { outcome } = await this.deferredPrompt.userChoice;

@@ -1,6 +1,6 @@
 // assets/service-worker.js - PWA Service Worker with improved cache handling
 
-const CACHE_NAME = 'demandsense-cache-v2'; // Increment version for updates
+const CACHE_NAME = 'demandsense-cache-v5'; // Incremented for install-banner release
 const STATIC_ASSETS = [
   '/',
   '/login.html',
@@ -11,14 +11,8 @@ const STATIC_ASSETS = [
   '/favicon/favicon-16x16.png',
   '/favicon/favicon-32x32.png',
   '/favicon/apple-touch-icon.png',
-  '/icons/icon-72.png',
-  '/icons/icon-96.png',
-  '/icons/icon-128.png',
-  '/icons/icon-144.png',
-  '/icons/icon-152.png',
-  '/icons/icon-192.png',
-  '/icons/icon-384.png',
-  '/icons/icon-512.png',
+  '/icons/android-chrome-192x192.png',
+  '/icons/android-chrome-512x512.png',
   '/src/cache-buster.js',
   '/src/app.js',
   '/src/api.js',
@@ -37,7 +31,7 @@ const EXTERNAL_ASSETS = [
 
 // Install event - cache static assets
 self.addEventListener('install', event => {
-  console.log('🔧 Service Worker v2 installing...');
+  console.log('🔧 Service Worker v5 installing...');
   
   event.waitUntil(
     caches.open(CACHE_NAME)

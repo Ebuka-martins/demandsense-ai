@@ -323,24 +323,24 @@
     </div>
     
     <!-- Cache Buster - Must be first script -->
-    <script src="/src/cache-buster.js?v=1.0.1"></script>
+    <script src="/src/cache-buster.js?v=1.0.3"></script>
     
     <!-- Scripts - Order matters! -->
-    <script src="/src/pdf-export.js?v=1.0.1"></script>
-    <script src="/src/data-validator.js?v=1.0.1"></script>
-    <script src="/src/forecast-chart.js?v=1.0.1"></script>
-    <script src="/src/inventory-dashboard.js?v=1.0.1"></script>
-    <script src="/src/what-if-panel.js?v=1.0.1"></script>
-    <script src="/src/api.js?v=1.0.1"></script>
-    <script src="/src/logout-modal.js?v=1.0.1"></script>
-    <script src="/src/app.js?v=1.0.1"></script>
+    <script src="/src/pdf-export.js?v=1.0.3"></script>
+    <script src="/src/data-validator.js?v=1.0.3"></script>
+    <script src="/src/forecast-chart.js?v=1.0.3"></script>
+    <script src="/src/inventory-dashboard.js?v=1.0.3"></script>
+    <script src="/src/what-if-panel.js?v=1.0.3"></script>
+    <script src="/src/api.js?v=1.0.3"></script>
+    <script src="/src/logout-modal.js?v=1.0.3"></script>
+    <script src="/src/app.js?v=1.0.3"></script>
     
     <!-- Service Worker Registration -->
     <script>
         // Service Worker registration with update handling
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/service-worker.js?v=1.0.1')
+                navigator.serviceWorker.register('/service-worker.js?v=1.0.3')
                     .then(registration => {
                         console.log('✅ Service Worker registered:', registration.scope);
                         
