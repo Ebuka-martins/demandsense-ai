@@ -1,11 +1,11 @@
 // assets/src/app.js - DemandSense AI Main Application
-// Version: 1.0.6
+// Version: 1.0.7
 
 // ============================================
 // CACHE MANAGEMENT
 // ============================================
 (function() {
-    const APP_VERSION = '1.0.6';
+    const APP_VERSION = '1.0.7';
     const STORAGE_KEY = 'app_version';
     const lastVersion = localStorage.getItem(STORAGE_KEY);
     
@@ -63,10 +63,50 @@ class DemandSenseApp {
         this.initializeElements();
 
         // ----------------------------------------------------------------
-        // CRITICAL FIX: never let the loading overlay block the UI.
-        // This was the cause of "buttons don't work" in the installed PWA.
+        // CRITICAL EMERGENCY FIX: Force the app to work even if CSS/SW fails.
         // ----------------------------------------------------------------
-        this.hideLoadingOverlayImmediately();
+        // 1. Force the loading overlay to disappear
+        if (this.elements.loadingOverlay) {
+            this.elements.loadingOverlay.style.display = 'none';
+            this.elements.loadingOverlay.style.pointerEvents = 'none';
+        }
+        
+        // 2. Force default button styles if the CSS fails to load
+        const forceStyle = document.createElement('style');
+        forceStyle.id = 'emergency-style-fix';
+        forceStyle.innerHTML = `
+            button, .quick-action, .tab-btn, .send-btn { 
+                pointer-events: auto !important; 
+                cursor: pointer !important;
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+            }
+            /* If the app is stuck on mobile with missing fonts/CSS, force text visibility */
+            @media (max-width: 768px) {
+                button, .input-group textarea, .message-content { 
+                    color: #ffffff !important; 
+                    background: #1f1f2e !important; 
+                    border: 1px solid #ff006e !important; 
+                    font-size: 14px !important;
+                }
+                .input-group { flex-direction: column !important; }
+                .input-group textarea { min-height: 60px !important; }
+            }
+            /* Ensure all icons have a fallback size if FontAwesome fails */
+            i[class^="fa-"], i[class*=" fa-"] {
+                min-width: 1em !important;
+                min-height: 1em !important;
+                display: inline-block !important;
+            }
+        `;
+        document.head.appendChild(forceStyle);
+
+        // 3. Attach a "catch-all" click listener to the body to debug silent failures
+        document.body.addEventListener('click', (e) => {
+            const target = e.target.closest('button, .quick-action, .tab-btn');
+            if (target) {
+                console.log('👆 Click detected on:', target.id || target.className);
+            }
+        });
         
         if (!this.checkAuthentication()) return;
         
@@ -79,17 +119,12 @@ class DemandSenseApp {
         // Try to show the install banner immediately if applicable
         this.maybeShowInstallBannerOnLoad();
         
-        console.log('✅ DemandSense AI v1.0.6 initialized');
+        console.log('✅ DemandSense AI v1.0.7 initialized');
     }
 
     // ----------------------------
     // Loading Overlay Safety
     // ----------------------------
-    /**
-     * Force the overlay to be hidden and non-interactive on boot.
-     * Called from the constructor BEFORE anything else runs, so even if
-     * the app crashes later, the overlay can never eat taps.
-     */
     hideLoadingOverlayImmediately() {
         const overlay = this.elements.loadingOverlay;
         if (!overlay) return;
@@ -118,26 +153,16 @@ class DemandSenseApp {
     // ----------------------------
     initializeElements() {
         const elementIds = [
-            // Layout
             'sidebar', 'menuToggle', 'sidebarClose', 'sidebarOverlay',
-            // Main controls
             'newAnalysis', 'fileInput', 'uploadBtn', 'dataInput', 'analyzePaste',
-            // Chat & messages
             'analysisHistory', 'clearAllHistory', 'statusIndicator', 'welcomeScreen',
             'messagesContainer', 'chatContainer', 'dataChart', 'messageInput', 'sendBtn',
-            // File management
             'fileIndicator', 'fileName', 'clearFile',
-            // Quick actions
             'quickUpload', 'quickPaste', 'quickSample',
-            // UI overlays
             'loadingOverlay', 'installBtn', 'themeToggle', 'toastContainer',
-            // Panels
             'inventoryPanel', 'whatIfPanel',
-            // Tabs
             'forecastTab', 'inventoryTab', 'scenarioTab',
-            // Forecast controls
             'forecastPeriod', 'exportForecast', 'forecastStats',
-            // Welcome hint
             'welcomeHint', 'closeWelcomeHint'
         ];
 
@@ -279,9 +304,6 @@ class DemandSenseApp {
         window.addEventListener('online', () => this.updateOnlineStatus(true));
         window.addEventListener('offline', () => this.updateOnlineStatus(false));
 
-        // ----------------------------------------------------
-        // PWA INSTALLATION (auto-banner + header install button)
-        // ----------------------------------------------------
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             this.deferredPrompt = e;
@@ -309,7 +331,6 @@ class DemandSenseApp {
             localStorage.setItem('pwa_installed', 'true');
         });
 
-        // Safety: if init threw before reaching here, force-hide the overlay
         window.addEventListener('error', () => {
             this.hideLoadingOverlayImmediately();
         });
@@ -367,7 +388,6 @@ class DemandSenseApp {
 
     showInstallBanner() {
         if (this.isAppInstalled()) return;
-
         if (this.installBannerElement && document.body.contains(this.installBannerElement)) return;
 
         const dismissedAt = parseInt(localStorage.getItem('pwa_banner_dismissed_at') || '0', 10);

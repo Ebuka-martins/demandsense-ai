@@ -1,7 +1,7 @@
 // assets/service-worker.js - PWA Service Worker with proper cache handling
-// Version: 12 (demandsense-cache-v12)
+// Version: 15 (demandsense-cache-v15)
 
-const CACHE_NAME = 'demandsense-cache-v12';
+const CACHE_NAME = 'demandsense-cache-v15';
 const STATIC_ASSETS = [
   '/',
   '/login.html',
@@ -32,7 +32,7 @@ const EXTERNAL_ASSETS = [
 
 // Install event - cache static assets
 self.addEventListener('install', event => {
-  console.log('🔧 Service Worker v12 installing...');
+  console.log('🔧 Service Worker v15 installing...');
   
   event.waitUntil(
     caches.open(CACHE_NAME)
