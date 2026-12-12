@@ -1,6 +1,7 @@
-// assets/service-worker.js - PWA Service Worker with improved cache handling
+// assets/service-worker.js - PWA Service Worker with proper cache handling
+// Version: 12 (demandsense-cache-v12)
 
-const CACHE_NAME = 'demandsense-cache-v5'; // Incremented for install-banner release
+const CACHE_NAME = 'demandsense-cache-v12';
 const STATIC_ASSETS = [
   '/',
   '/login.html',
@@ -31,7 +32,7 @@ const EXTERNAL_ASSETS = [
 
 // Install event - cache static assets
 self.addEventListener('install', event => {
-  console.log('🔧 Service Worker v5 installing...');
+  console.log('🔧 Service Worker v12 installing...');
   
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -106,9 +107,14 @@ self.addEventListener('fetch', event => {
           // Cache the fresh HTML (but with no-cache headers)
           if (response && response.status === 200) {
             const responseClone = response.clone();
-            caches.open(CACHE_NAME).then(cache => {
-              cache.put(event.request, responseClone);
-            });
+            // CRITICAL: event.waitUntil keeps the SW alive until cache.put completes.
+            // Without this, the browser tears down the context mid-write and
+            // throws "Response body is already used".
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache => 
+                cache.put(event.request, responseClone)
+              )
+            );
           }
           return response;
         })
@@ -131,25 +137,37 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       caches.match(event.request)
         .then(cachedResponse => {
-          // Return cached version and update cache in background
-          const fetchPromise = fetch(event.request)
+          // Kick off network fetch. Clone BEFORE the browser reads the body
+          // so cache.put doesn't race with response delivery.
+          const networkPromise = fetch(event.request)
             .then(networkResponse => {
               if (networkResponse && networkResponse.status === 200) {
-                caches.open(CACHE_NAME).then(cache => {
-                  cache.put(event.request, networkResponse);
-                });
+                const responseClone = networkResponse.clone();
+                // CRITICAL: event.waitUntil keeps the SW alive until the
+                // background cache write finishes.
+                event.waitUntil(
+                  caches.open(CACHE_NAME).then(cache => 
+                    cache.put(event.request, responseClone)
+                  )
+                );
               }
               return networkResponse;
             })
-            .catch(() => {});
+            .catch(() => {
+              // Network failed and no cache → offline response
+              return caches.match(event.request).then(c => 
+                c || new Response('Offline', { status: 503 })
+              );
+            });
           
-          return cachedResponse || fetchPromise;
+          // Serve cache immediately if available (stale-while-revalidate)
+          return cachedResponse || networkPromise;
         })
     );
     return;
   }
 
-  // For everything else - network only
+  // For everything else - network only with offline fallback
   event.respondWith(
     fetch(event.request)
       .catch(() => {
@@ -171,9 +189,10 @@ self.addEventListener('sync', event => {
 // Push notifications
 self.addEventListener('push', event => {
   const options = {
-    body: event.data.text(),
-    icon: '/icons/icon-192.png',
-    badge: '/icons/icon-72.png',
+    body: event.data ? event.data.text() : 'New update available',
+    // FIXED: was /icons/icon-192.png which 404s — now points to real file
+    icon: '/icons/android-chrome-192x192.png',
+    badge: '/icons/android-chrome-192x192.png',
     vibrate: [200, 100, 200],
     data: {
       dateOfArrival: Date.now(),

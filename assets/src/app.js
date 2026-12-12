@@ -1,11 +1,11 @@
 // assets/src/app.js - DemandSense AI Main Application
-// Version: 1.0.2
+// Version: 1.0.6
 
 // ============================================
 // CACHE MANAGEMENT
 // ============================================
 (function() {
-    const APP_VERSION = '1.0.3';
+    const APP_VERSION = '1.0.6';
     const STORAGE_KEY = 'app_version';
     const lastVersion = localStorage.getItem(STORAGE_KEY);
     
@@ -61,6 +61,12 @@ class DemandSenseApp {
         
         // Initialize
         this.initializeElements();
+
+        // ----------------------------------------------------------------
+        // CRITICAL FIX: never let the loading overlay block the UI.
+        // This was the cause of "buttons don't work" in the installed PWA.
+        // ----------------------------------------------------------------
+        this.hideLoadingOverlayImmediately();
         
         if (!this.checkAuthentication()) return;
         
@@ -73,7 +79,38 @@ class DemandSenseApp {
         // Try to show the install banner immediately if applicable
         this.maybeShowInstallBannerOnLoad();
         
-        console.log('✅ DemandSense AI v1.0.3 initialized');
+        console.log('✅ DemandSense AI v1.0.6 initialized');
+    }
+
+    // ----------------------------
+    // Loading Overlay Safety
+    // ----------------------------
+    /**
+     * Force the overlay to be hidden and non-interactive on boot.
+     * Called from the constructor BEFORE anything else runs, so even if
+     * the app crashes later, the overlay can never eat taps.
+     */
+    hideLoadingOverlayImmediately() {
+        const overlay = this.elements.loadingOverlay;
+        if (!overlay) return;
+        overlay.style.display = 'none';
+        overlay.style.pointerEvents = 'none';
+        overlay.style.opacity = '0';
+        overlay.classList.remove('active', 'show', 'visible');
+    }
+
+    showLoading(show) {
+        const overlay = this.elements.loadingOverlay;
+        if (!overlay) return;
+        if (show) {
+            overlay.style.display = 'flex';
+            overlay.style.pointerEvents = 'auto';
+            overlay.style.opacity = '1';
+        } else {
+            overlay.style.display = 'none';
+            overlay.style.pointerEvents = 'none';
+            overlay.style.opacity = '0';
+        }
     }
 
     // ----------------------------
@@ -113,18 +150,15 @@ class DemandSenseApp {
     // Manager Initialization
     // ----------------------------
     initializeManagers() {
-        // Forecast chart
         if (this.elements.dataChart) {
             this.forecastChart = new ForecastChartManager(this.elements.dataChart);
             this.forecastChart.initialize();
         }
 
-        // Inventory dashboard
         if (this.elements.inventoryPanel) {
             this.inventoryDashboard = new InventoryDashboard('inventoryPanel');
         }
 
-        // What-if panel
         this.whatIfPanel = new WhatIfPanel('whatIfContainer');
     }
 
@@ -142,7 +176,6 @@ class DemandSenseApp {
     }
 
     initializeMenuListeners() {
-        // Sidebar toggle
         const toggleElements = ['menuToggle', 'sidebarClose', 'sidebarOverlay'];
         toggleElements.forEach(id => {
             if (this.elements[id]) {
@@ -150,19 +183,16 @@ class DemandSenseApp {
             }
         });
 
-        // New analysis
         if (this.elements.newAnalysis) {
             this.elements.newAnalysis.addEventListener('click', () => this.resetAnalysis());
         }
 
-        // Theme toggle
         if (this.elements.themeToggle) {
             this.elements.themeToggle.addEventListener('click', () => this.toggleTheme());
         }
     }
 
     initializeFileListeners() {
-        // Upload button
         if (this.elements.uploadBtn && this.elements.fileInput) {
             this.elements.uploadBtn.addEventListener('click', () => {
                 this.elements.fileInput.click();
@@ -170,24 +200,20 @@ class DemandSenseApp {
             this.elements.fileInput.addEventListener('change', (e) => this.handleFileSelect(e));
         }
 
-        // Clear file
         if (this.elements.clearFile) {
             this.elements.clearFile.addEventListener('click', () => this.clearFile());
         }
 
-        // Analyze pasted data
         if (this.elements.analyzePaste) {
             this.elements.analyzePaste.addEventListener('click', () => this.analyzePastedData());
         }
     }
 
     initializeChatListeners() {
-        // Send message button
         if (this.elements.sendBtn) {
             this.elements.sendBtn.addEventListener('click', () => this.sendMessage());
         }
 
-        // Enter key in message input
         if (this.elements.messageInput) {
             this.elements.messageInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -196,7 +222,6 @@ class DemandSenseApp {
                 }
             });
             
-            // Auto-resize textarea
             this.elements.messageInput.addEventListener('input', () => {
                 this.elements.messageInput.style.height = 'auto';
                 this.elements.messageInput.style.height = this.elements.messageInput.scrollHeight + 'px';
@@ -205,26 +230,22 @@ class DemandSenseApp {
     }
 
     initializeQuickActionListeners() {
-        // Quick upload
         if (this.elements.quickUpload && this.elements.fileInput) {
             this.elements.quickUpload.addEventListener('click', () => {
                 this.elements.fileInput.click();
             });
         }
 
-        // Quick paste
         if (this.elements.quickPaste && this.elements.dataInput) {
             this.elements.quickPaste.addEventListener('click', () => {
                 this.elements.dataInput.focus();
             });
         }
 
-        // Quick sample
         if (this.elements.quickSample) {
             this.elements.quickSample.addEventListener('click', () => this.loadSampleData());
         }
 
-        // Clear all history
         if (this.elements.clearAllHistory) {
             this.elements.clearAllHistory.addEventListener('click', () => {
                 if (confirm('Clear all forecast history?')) {
@@ -245,19 +266,16 @@ class DemandSenseApp {
     }
 
     initializeForecastListeners() {
-        // Forecast period change
         if (this.elements.forecastPeriod) {
             this.elements.forecastPeriod.addEventListener('change', () => this.handlePeriodChange());
         }
 
-        // Export forecast
         if (this.elements.exportForecast) {
             this.elements.exportForecast.addEventListener('click', () => this.exportForecast());
         }
     }
 
     initializeSystemListeners() {
-        // Online/offline status
         window.addEventListener('online', () => this.updateOnlineStatus(true));
         window.addEventListener('offline', () => this.updateOnlineStatus(false));
 
@@ -265,28 +283,21 @@ class DemandSenseApp {
         // PWA INSTALLATION (auto-banner + header install button)
         // ----------------------------------------------------
         window.addEventListener('beforeinstallprompt', (e) => {
-            // Prevent the browser's default mini-infobar
             e.preventDefault();
-
-            // Store the event so it can be triggered later
             this.deferredPrompt = e;
             console.log('📲 beforeinstallprompt fired — install available');
 
-            // 1) Show header install button
             if (this.elements.installBtn) {
                 this.elements.installBtn.style.display = 'flex';
-                // Use a flag so we don't stack listeners on repeated events
                 if (!this.elements.installBtn.dataset.bound) {
                     this.elements.installBtn.dataset.bound = 'true';
                     this.elements.installBtn.addEventListener('click', () => this.installPWA());
                 }
             }
 
-            // 2) AUTO-SHOW the custom install banner on app open
             this.showInstallBanner();
         });
 
-        // Hide banner/button when the user completes the install
         window.addEventListener('appinstalled', () => {
             console.log('✅ PWA installed successfully');
             this.deferredPrompt = null;
@@ -298,7 +309,11 @@ class DemandSenseApp {
             localStorage.setItem('pwa_installed', 'true');
         });
 
-        // Welcome hint
+        // Safety: if init threw before reaching here, force-hide the overlay
+        window.addEventListener('error', () => {
+            this.hideLoadingOverlayImmediately();
+        });
+
         if (this.elements.closeWelcomeHint) {
             this.elements.closeWelcomeHint.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -310,7 +325,6 @@ class DemandSenseApp {
             });
         }
 
-        // Make welcome hint clickable to trigger file upload
         if (this.elements.welcomeHint) {
             this.elements.welcomeHint.addEventListener('click', (e) => {
                 if (!e.target.closest('#closeWelcomeHint') && this.elements.fileInput) {
@@ -324,35 +338,22 @@ class DemandSenseApp {
     // PWA Install Banner
     // ----------------------------
     isAppInstalled() {
-        // Standalone mode (Android/desktop PWA)
         if (window.matchMedia('(display-mode: standalone)').matches) return true;
-        // iOS Safari standalone
         if (window.navigator.standalone === true) return true;
-        // Remembered install flag
         if (localStorage.getItem('pwa_installed') === 'true') return true;
         return false;
     }
 
-    /**
-     * If the deferredPrompt was already captured before the app constructor
-     * finished (possible on fast loads), try showing the banner now.
-     * Also re-shows the banner on subsequent loads if the user dismissed it
-     * more than 7 days ago.
-     */
     maybeShowInstallBannerOnLoad() {
         if (this.isAppInstalled()) return;
 
-        // If deferredPrompt is already available (event fired early), show banner
         if (this.deferredPrompt) {
             this.showInstallBanner();
             return;
         }
 
-        // Otherwise wait a moment — the event typically fires shortly after load.
-        // We use a short fallback timer and also the event listener (defined in
-        // initializeSystemListeners) which will call showInstallBanner directly.
         let attempts = 0;
-        const maxAttempts = 20; // ~6 seconds total
+        const maxAttempts = 20;
         const poll = setInterval(() => {
             attempts++;
             if (this.deferredPrompt) {
@@ -365,13 +366,10 @@ class DemandSenseApp {
     }
 
     showInstallBanner() {
-        // Don't show if already installed
         if (this.isAppInstalled()) return;
 
-        // Already visible? Do nothing.
         if (this.installBannerElement && document.body.contains(this.installBannerElement)) return;
 
-        // Respect a 7-day dismissal cooldown
         const dismissedAt = parseInt(localStorage.getItem('pwa_banner_dismissed_at') || '0', 10);
         const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
         if (dismissedAt && (Date.now() - dismissedAt) < SEVEN_DAYS) {
@@ -424,12 +422,10 @@ class DemandSenseApp {
         document.body.appendChild(banner);
         this.installBannerElement = banner;
 
-        // Animate in
         requestAnimationFrame(() => {
             banner.style.transform = 'translateX(-50%) translateY(0)';
         });
 
-        // Install button
         const acceptBtn = banner.querySelector('#pwa-install-accept');
         acceptBtn.addEventListener('click', async () => {
             if (!this.deferredPrompt) {
@@ -437,12 +433,10 @@ class DemandSenseApp {
                 this.hideInstallBanner();
                 return;
             }
-            // Trigger the browser install dialog
             this.deferredPrompt.prompt();
             const { outcome } = await this.deferredPrompt.userChoice;
             console.log(`👤 Install choice: ${outcome}`);
 
-            // The event can only be used once
             this.deferredPrompt = null;
             this.hideInstallBanner();
             if (this.elements.installBtn) this.elements.installBtn.style.display = 'none';
@@ -452,7 +446,6 @@ class DemandSenseApp {
             }
         });
 
-        // Dismiss button
         const dismissBtn = banner.querySelector('#pwa-install-dismiss');
         dismissBtn.addEventListener('click', () => {
             localStorage.setItem('pwa_banner_dismissed_at', String(Date.now()));
@@ -566,7 +559,6 @@ class DemandSenseApp {
                 this.showToast('success', `${successMsg} from pasted data`);
                 this.addMessage('bot', `✅ ${successMsg} from your pasted data!`);
                 
-                // Clear the input after successful analysis
                 if (this.elements.dataInput) {
                     this.elements.dataInput.value = '';
                 }
@@ -585,7 +577,6 @@ class DemandSenseApp {
         let errorMessage = error.message || 'Failed to analyze pasted data';
         let userHelpMessage = '';
         
-        // Check for common issues and provide helpful messages
         if (errorMessage.toLowerCase().includes('date')) {
             userHelpMessage = `
 ❌ **Date Format Error**
@@ -604,9 +595,7 @@ Date,Sales
 \`\`\`
 
 Try using the sample data button to see the correct format.`;
-        
             this.showToast('error', 'Invalid date format in pasted data');
-            
         } else if (errorMessage.toLowerCase().includes('sales') || errorMessage.toLowerCase().includes('numeric')) {
             userHelpMessage = `
 ❌ **Sales Data Error**
@@ -625,9 +614,7 @@ Date,Sales
 \`\`\`
 
 All sales values should be numbers (integers or decimals).`;
-        
             this.showToast('error', 'Invalid sales data format');
-            
         } else if (errorMessage.toLowerCase().includes('header') || errorMessage.toLowerCase().includes('column')) {
             userHelpMessage = `
 ❌ **Column Header Error**
@@ -646,9 +633,7 @@ Date,Sales
 \`\`\`
 
 Copy this example and replace with your data.`;
-        
             this.showToast('error', 'Missing or incorrect column headers');
-            
         } else {
             userHelpMessage = `
 ❌ **Analysis Failed**
@@ -663,7 +648,6 @@ ${errorMessage}
 
 **Try this sample first:**
 Click the "Sample Data" button to see the correct format.`;
-        
             this.showToast('error', 'Failed to analyze pasted data');
         }
         
@@ -1444,8 +1428,11 @@ After seeing how it works, you can paste your own data following the same format
         const overlay = this.elements.sidebarOverlay;
         
         if (sidebar && overlay) {
+            const willBeActive = !sidebar.classList.contains('active');
             sidebar.classList.toggle('active');
             overlay.classList.toggle('active');
+            // Ensure the overlay only catches taps when it's visible
+            overlay.style.pointerEvents = willBeActive ? 'auto' : 'none';
         }
     }
 
@@ -1497,12 +1484,6 @@ After seeing how it works, you can paste your own data following the same format
         return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
-    showLoading(show) {
-        if (this.elements.loadingOverlay) {
-            this.elements.loadingOverlay.style.display = show ? 'flex' : 'none';
-        }
-    }
-
     showToast(type, message) {
         const container = this.elements.toastContainer;
         if (!container) return;
@@ -1538,17 +1519,44 @@ After seeing how it works, you can paste your own data following the same format
         }, 4000);
     }
 
+    // ----------------------------------------------------------------
+    // Authentication check — HARDENED for standalone PWA mode
+    // ----------------------------------------------------------------
     checkAuthentication() {
         const currentUser = localStorage.getItem('currentUser');
         const currentPath = window.location.pathname;
         
+        // Already logged in and on the login page → send to app
         if (currentPath === '/login' && currentUser) {
-            window.location.href = '/';
+            window.location.replace('/');
             return false;
         }
         
-        if (currentPath === '/' && !currentUser && window.location.hostname !== 'localhost') {
-            window.location.href = '/login';
+        // Detect whether we're running as an installed PWA
+        const isStandalone =
+            window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+        
+        // Root path, not logged in, on a real hostname
+        if (
+            currentPath === '/' &&
+            !currentUser &&
+            window.location.hostname !== 'localhost' &&
+            window.location.hostname !== '127.0.0.1'
+        ) {
+            // CRITICAL FIX: In standalone PWA mode, do NOT hard-redirect to
+            // /login — the redirect often fails silently if /login isn't
+            // cached by the service worker, leaving the app frozen and
+            // unresponsive. Instead, show a message and let the user reach
+            // /login via the normal UI.
+            if (isStandalone) {
+                setTimeout(() => {
+                    this.showToast('info', 'Please log in to continue.');
+                }, 500);
+                // Continue initializing so the UI is at least usable
+                return true;
+            }
+            window.location.replace('/login');
             return false;
         }
         
@@ -1565,7 +1573,25 @@ After seeing how it works, you can paste your own data following the same format
 // APPLICATION INITIALIZATION
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
+    // Hard safety: even if the class constructor crashes, unhide the overlay.
+    // This is the last-resort guard for the "buttons don't work" bug.
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.style.display = 'none';
+        overlay.style.pointerEvents = 'none';
+    }
+
     if (window.location.pathname !== '/login') {
-        window.app = new DemandSenseApp();
+        try {
+            window.app = new DemandSenseApp();
+        } catch (err) {
+            console.error('❌ App init failed:', err);
+            // Final safety: make sure the UI is at least visible
+            const ov = document.getElementById('loadingOverlay');
+            if (ov) {
+                ov.style.display = 'none';
+                ov.style.pointerEvents = 'none';
+            }
+        }
     }
 });

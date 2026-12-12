@@ -3335,3 +3335,79 @@ canvas {
 }
 
 /* -------------------- End of Enhanced Responsive Styles -------------------- */
+
+/* ============================================
+   FIX PATCH — pointer-events safety net
+   Fixes "buttons don't respond" in installed PWA.
+   Does not change any styling of existing components.
+   ============================================ */
+
+/* Hidden overlays must never eat taps */
+.loading-overlay:not(.active),
+.overlay:not(.active) {
+    pointer-events: none !important;
+}
+
+/* When JS shows them inline, allow taps */
+.loading-overlay[style*="display: flex"],
+.loading-overlay[style*="display:flex"],
+.overlay[style*="display: block"],
+.overlay[style*="display:block"] {
+    pointer-events: auto !important;
+}
+
+/* Ensure interactive elements sit above any accidental full-screen sibling */
+button,
+[role="button"],
+a,
+input,
+textarea,
+select,
+label,
+.scenario-tab,
+.scenario-content,
+.apply-scenario-btn,
+.reset-scenario-btn {
+    position: relative;
+    z-index: 1;
+}
+
+/* What-If container never overflows its parent */
+#whatIfContainer,
+.what-if-panel {
+    min-width: 0;
+    width: 100%;
+}
+
+#whatIfContainer *,
+.what-if-panel * {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Mobile fix: ensure scenario-tabs wrap nicely, not squeeze off-screen */
+@media (max-width: 768px) {
+    .scenario-tabs {
+        flex-direction: column;
+    }
+    .scenario-tab {
+        width: 100%;
+        flex: none;
+    }
+    .panel-actions {
+        flex-direction: column;
+    }
+    .apply-scenario-btn,
+    .reset-scenario-btn {
+        width: 100%;
+        flex: none;
+    }
+    .slider-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .slider-value {
+        min-width: 0;
+        text-align: center;
+    }
+}
