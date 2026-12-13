@@ -69,6 +69,47 @@
     </script>
 </head>
 <body>
+    <!-- TEMPORARY MOBILE DEBUGGER -->
+<button id="debugBtn" style="position:fixed; top:10px; left:10px; z-index:999999; background:red; color:white; padding:15px; font-weight:bold; border:none; border-radius:8px;">
+  TAP FOR ERRORS
+</button>
+<div id="debugBox" style="display:none; position:fixed; top:60px; left:10px; right:10px; bottom:10px; z-index:999998; background:black; color:#00ff00; padding:15px; overflow:auto; font-family:monospace; font-size:12px; border:2px solid red; white-space:pre-wrap;"></div>
+
+<script>
+  // Catch all JavaScript errors
+  window.addEventListener('error', function(e) {
+    var box = document.getElementById('debugBox');
+    box.style.display = 'block';
+    box.innerText += "❌ ERROR: " + e.message + "\nFile: " + e.filename + "\nLine: " + e.lineno + "\n\n";
+  });
+
+  // Catch Promise rejections (like failed fetches)
+  window.addEventListener('unhandledrejection', function(e) {
+    var box = document.getElementById('debugBox');
+    box.style.display = 'block';
+    box.innerText += "⚠️ PROMISE REJECTION: " + e.reason + "\n\n";
+  });
+
+  // Show network/script loading failures
+  document.getElementById('debugBtn').addEventListener('click', function() {
+    var box = document.getElementById('debugBox');
+    box.style.display = 'block';
+    var scripts = document.querySelectorAll('script');
+    scripts.forEach(function(s) {
+      if (s.src) {
+        fetch(s.src, {method: 'HEAD'})
+          .then(function(r) { 
+             if(!r.ok) box.innerText += "❌ Failed to load script: " + s.src + " (Status: " + r.status + ")\n"; 
+          })
+          .catch(function() { 
+             box.innerText += "❌ Blocked/Cannot reach script: " + s.src + "\n"; 
+          });
+      }
+    });
+    if(box.innerText === "") box.innerText = "No errors caught yet. Try clicking the dead buttons now.";
+  });
+</script>
+<!-- END TEMPORARY MOBILE DEBUGGER -->
     <div class="container">
         <!-- Sidebar Overlay -->
         <div class="overlay" id="sidebarOverlay"></div>
@@ -410,7 +451,5 @@
             });
         }
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-    <script>eruda.init();</script>
 </body>
 </html>
