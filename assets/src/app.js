@@ -1,29 +1,21 @@
 // assets/src/app.js - DemandSense AI Main Application
-// Version: 1.0.7
+// Version: 1.0.8           
 
 // ============================================
 // CACHE MANAGEMENT
 // ============================================
-(function() {
-    const APP_VERSION = '1.0.7';
+// ============================================
+// VERSION TRACKING (non-destructive)
+// ============================================
+(function () {
+    const APP_VERSION = '1.0.8';
     const STORAGE_KEY = 'app_version';
     const lastVersion = localStorage.getItem(STORAGE_KEY);
-    
     if (lastVersion !== APP_VERSION) {
-        console.log(`🔄 Updating from v${lastVersion} to v${APP_VERSION}`);
-        
-        if ('caches' in window) {
-            caches.keys().then(keys => {
-                keys.forEach(key => {
-                    if (key.startsWith('demandsense-')) {
-                        console.log('🗑️ Deleting cache:', key);
-                        caches.delete(key);
-                    }
-                });
-            });
-        }
-        
+        console.log(`🔄 App version ${lastVersion || 'none'} → ${APP_VERSION}`);
         localStorage.setItem(STORAGE_KEY, APP_VERSION);
+        // ✅ DO NOT delete the SW cache. DO NOT unregister the SW.
+        // The SW's `activate` handler deletes old caches correctly.
     }
 })();
 
@@ -119,7 +111,7 @@ class DemandSenseApp {
         // Try to show the install banner immediately if applicable
         this.maybeShowInstallBannerOnLoad();
         
-        console.log('✅ DemandSense AI v1.0.7 initialized');
+        console.log('✅ DemandSense AI v1.0.8 initialized');
     }
 
     // ----------------------------

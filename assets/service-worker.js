@@ -1,7 +1,7 @@
 // assets/service-worker.js - PWA Service Worker with proper cache handling
 // Version: 15 (demandsense-cache-v15)
 
-const CACHE_NAME = 'demandsense-cache-v15';
+const CACHE_NAME = 'demandsense-cache-v16';
 const STATIC_ASSETS = [
   '/',
   '/login.html',

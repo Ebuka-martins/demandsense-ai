@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
     
     <!-- Styles - Add version query parameter to force refresh -->
-    <link rel="stylesheet" href="/styles.css?v=1.0.7">
+    <link rel="stylesheet" href="/styles.css?v=1.0.8">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Chart.js -->
@@ -138,7 +138,7 @@
                     <span class="status-dot online"></span>
                     <span>Online</span>
                 </div>
-                <div class="app-version">v1.0.5</div>
+                <div class="app-version">v1.0.8</div>
             </footer>
         </aside>
         
@@ -363,24 +363,24 @@
     </div>
     
     <!-- Cache Buster - Must be first script -->
-    <script src="/src/cache-buster.js?v=1.0.7"></script>
+    <script src="/src/cache-buster.js?v=1.0.8"></script>
     
     <!-- Scripts - Order matters! -->
-    <script src="/src/pdf-export.js?v=1.0.7"></script>
-    <script src="/src/data-validator.js?v=1.0.7"></script>
-    <script src="/src/forecast-chart.js?v=1.0.7"></script>
-    <script src="/src/inventory-dashboard.js?v=1.0.7"></script>
-    <script src="/src/what-if-panel.js?v=1.0.7"></script>
-    <script src="/src/api.js?v=1.0.7"></script>
-    <script src="/src/logout-modal.js?v=1.0.7"></script>
-    <script src="/src/app.js?v=1.0.7"></script>
+    <script src="/src/pdf-export.js?v=1.0.8"></script>
+    <script src="/src/data-validator.js?v=1.0.8"></script>
+    <script src="/src/forecast-chart.js?v=1.0.8"></script>
+    <script src="/src/inventory-dashboard.js?v=1.0.8"></script>
+    <script src="/src/what-if-panel.js?v=1.0.8"></script>
+    <script src="/src/api.js?v=1.0.8"></script>
+    <script src="/src/logout-modal.js?v=1.0.8"></script>
+    <script src="/src/app.js?v=1.0.8"></script>
     
     <!-- Service Worker Registration -->
     <script>
         // Service Worker registration with update handling
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/service-worker.js?v=1.0.7')
+                navigator.serviceWorker.register('/service-worker.js?v=1.0.8')
                     .then(registration => {
                         console.log('✅ Service Worker registered:', registration.scope);
                         
